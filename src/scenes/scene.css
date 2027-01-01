@@ -1,0 +1,70 @@
+/* Book scenes. Pieces move around their own foot, at 0,0. */
+.scene { display: block; width: 100%; height: auto; }
+.scene-camera { transition: transform 1600ms cubic-bezier(0.5, 0, 0.2, 1); }
+.scene-light { transition: opacity 1600ms; }
+.part { opacity: 0; visibility: hidden; transition: opacity 900ms, transform 1100ms cubic-bezier(0.2, 0.8, 0.3, 1), visibility 0s 900ms; }
+.part-grow { transform: scale(0.2); }
+.part-right { transform: translateX(-70px); }
+.part-left { transform: translateX(70px); }
+.part-down { transform: translateY(-50px); }
+.part-up { transform: translateY(40px); }
+.part-rise-sun { transform: translateY(220px); }
+.part-land { transform: translateY(160px); }
+.part-reach { transform: scaleY(0.05); }
+.part-rise-sun, .part-land, .part-reach { transition-duration: 900ms, 2200ms, 900ms; }
+.part.on { opacity: 1; visibility: visible; transform: none; transition-delay: var(--in, 0s), var(--in, 0s), var(--in, 0s); }
+.draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2200ms ease-out; }
+.on .draw { stroke-dashoffset: 0; transition-delay: var(--in, 0s); }
+
+.mv { animation: var(--d, 4s) ease-in-out var(--w, 0s) infinite; }
+.mv-sway { animation-name: sway; }
+.mv-rock { animation-name: rock; }
+.mv-bob { animation-name: bob; }
+.mv-breathe { animation-name: breathe; }
+.mv-walk { animation-name: walk; }
+.mv-graze { animation-name: graze; }
+.mv-flap { animation-name: flap; }
+.mv-drift { animation-name: drift; }
+.mv-pulse { animation-name: pulse; }
+.mv-twinkle { animation-name: twinkle; }
+.mv-flicker { animation-name: flicker; }
+.mv-haul { animation-name: haul; }
+.mv-bow { animation-name: bow; }
+.mv-climb { animation-name: climb; }
+.mv-gleam { animation-name: gleam; }
+.mv-settle { animation-name: settle; }
+.mv-hover { animation-name: hover; }
+.mv-grapple { animation-name: grapple; }
+.mv-shoot { animation-name: shoot; animation-timing-function: linear; }
+.mv-current { animation: current 5s linear infinite; }
+.mv-rise { animation-name: rise; animation-timing-function: ease-out; }
+.mv-flow { animation-name: flow; animation-timing-function: linear; }
+.mv-spin { animation-name: spin; animation-timing-function: linear; }
+.scene-paused .mv { animation-play-state: paused; }
+@keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes rock { 0%, 100% { transform: rotate(-2.5deg) translateY(0); } 50% { transform: rotate(2.5deg) translateY(-5px); } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.025); } }
+@keyframes walk { 0%, 100% { transform: rotate(-2deg); } 25%, 75% { transform: translateY(-2px); } 50% { transform: rotate(2deg); } }
+@keyframes graze { 0%, 30%, 100% { transform: rotate(0); } 45%, 80% { transform: rotate(38deg) translateX(3px); } }
+@keyframes flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-0.5); } }
+@keyframes drift { 0%, 100% { transform: translateX(-7px); } 50% { transform: translateX(7px); } }
+@keyframes pulse { 0%, 100% { opacity: 0.65; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+@keyframes flicker { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(0.92, 1.12) skewX(3deg); } 65% { transform: scale(1.05, 0.9) skewX(-4deg); } }
+@keyframes haul { 0%, 100% { transform: translateY(0); } 45%, 60% { transform: translateY(18px); } }
+@keyframes bow { 0%, 25%, 100% { transform: rotate(0); } 50%, 80% { transform: rotate(28deg); } }
+@keyframes climb { 0% { transform: translate(0, 0); opacity: 0; } 15%, 80% { opacity: 1; } 100% { transform: translate(var(--tx, 60px), var(--ty, -150px)); opacity: 0; } }
+@keyframes gleam { 0%, 60%, 100% { opacity: 0; transform: scale(0.3) rotate(0); } 78% { opacity: 1; transform: scale(1) rotate(45deg); } }
+@keyframes settle { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+@keyframes hover { 0%, 100% { transform: translateX(-170px) scaleX(0.9); opacity: 0.5; } 50% { transform: translateX(170px) scaleX(1.15); opacity: 0.9; } }
+@keyframes grapple { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg) translateX(4px); } }
+@keyframes shoot { 0%, 88% { transform: translateX(0); opacity: 0; } 90% { opacity: 1; } 100% { transform: translateX(330px); opacity: 0; } }
+@keyframes current { to { stroke-dashoffset: -100; } }
+@keyframes rise { 0% { transform: translateY(0) scale(0.5); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(14px, -76px) scale(2); opacity: 0; } }
+@keyframes flow { to { transform: translateX(-80px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mv { animation-play-state: paused; }
+  .part, .draw, .scene-camera, .scene-light { transition: none; }
+}
