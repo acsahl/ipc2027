@@ -1,11 +1,13 @@
 import { MongoClient } from "mongodb";
+import { cleanUri, describeUri } from "./setup.js";
 
 // Warm invocations share one connection.
 let ready;
 
 async function connect() {
-  const uri = process.env.MONGODB_URI;
+  const uri = cleanUri(process.env.MONGODB_URI);
   if (!uri) throw new Error("MONGODB_URI is not set");
+  if (/:db_password@/.test(uri)) throw new Error("MONGODB_URI still has the placeholder password");
   const client = new MongoClient(uri, { maxPoolSize: 5, serverSelectionTimeoutMS: 8000 });
   await client.connect();
   const db = client.db(process.env.MONGODB_DB || "ipc2027");
@@ -24,6 +26,7 @@ async function connect() {
 export function getDb() {
   ready ??= connect().catch((err) => {
     ready = undefined;
+    console.error(describeUri(cleanUri(process.env.MONGODB_URI)));
     throw err;
   });
   return ready;

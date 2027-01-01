@@ -1,5 +1,6 @@
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { cleanUri, describeUri } from "../netlify/functions/_lib/setup.js";
 import handler from "../netlify/functions/api.js";
 
 const names = ["MONGODB_URI", "JWT_SECRET"];
@@ -27,4 +28,11 @@ test("setup mistakes say what to fix without leaking the connection string", asy
     assert.match(error, /isn't a valid connection string/);
     assert.ok(!/hunter2|p@ss/.test(error));
   }
+});
+
+test("common paste mistakes are forgiven, and the placeholder is named", async () => {
+  const good = "mongodb+srv://u:pw1@c.example.net/";
+  for (const raw of [good, ` ${good}\n`, `"${good}"`, `MONGODB_URI=${good}`, "mongodb+srv://u:<pw1>@c.example.net/"]) assert.equal(cleanUri(raw), good);
+  assert.match(await login("mongodb+srv://u:<db_password>@c.example.net/"), /still says db_password/);
+  assert.ok(!describeUri(good).includes("pw1"));
 });
