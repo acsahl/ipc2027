@@ -1,10 +1,13 @@
+import { Suspense, lazy } from "react";
 import MorningLight from "../components/MorningLight.jsx";
 import Note from "../components/Note.jsx";
 import { Check } from "../components/Icons.jsx";
 import { longDate, monthName, shortDate } from "../lib/dates.js";
 import { go, readPath } from "../lib/route.js";
 import { useStore } from "../lib/store.jsx";
-import { YEAR, addDays, countRead, dayOfYear, missedDays, readingFor } from "../../shared/plan.js";
+import { YEAR, addDays, bookDays, countRead, dayOfYear, missedDays, readingFor } from "../../shared/plan.js";
+
+const BookPicture = lazy(() => import("../components/BookPicture.jsx"));
 
 export default function Today({ date, today, openAuth }) {
   const { user, progress, setRead, checking } = useStore();
@@ -17,19 +20,31 @@ export default function Today({ date, today, openAuth }) {
   const prev = addDays(date, -1);
   const after = addDays(date, 1);
 
+  const inGenesis = bookDays("Genesis").some((d) => d.date === date);
+  const heading = (
+    <>
+      <div className="row">
+        <span>{longDate(date)}</span>
+        <span className="arrows">
+          {prev >= `${YEAR}-01-01` && <a href={`#/day/${prev}`} aria-label={`Previous day, ${shortDate(prev)}`}>‹</a>}
+          {after <= `${YEAR}-12-31` && <a href={`#/day/${after}`} aria-label={`Next day, ${shortDate(after)}`}>›</a>}
+        </span>
+      </div>
+      <h1>{plan ? plan.reference : `${monthName(date)}’s plan is on its way`}</h1>
+      <p>{plan ? `${plan.theme}. Day ${dayOfYear(date)} of 365` : "Check back soon."}</p>
+    </>
+  );
+
   return (
-    <div className="today">
-      <MorningLight read={read} total={total}>
-        <div className="row">
-          <span>{longDate(date)}</span>
-          <span className="arrows">
-            {prev >= `${YEAR}-01-01` && <a href={`#/day/${prev}`} aria-label={`Previous day, ${shortDate(prev)}`}>‹</a>}
-            {after <= `${YEAR}-12-31` && <a href={`#/day/${after}`} aria-label={`Next day, ${shortDate(after)}`}>›</a>}
-          </span>
-        </div>
-        <h1>{plan ? plan.reference : `${monthName(date)}’s plan is on its way`}</h1>
-        <p>{plan ? `${plan.theme}. Day ${dayOfYear(date)} of 365` : "Check back soon."}</p>
-      </MorningLight>
+    <div className={`today${inGenesis ? " with-picture" : ""}`}>
+      {inGenesis ? (
+        <>
+          <div className="day-head">{heading}</div>
+          <Suspense fallback={<div className="picture picture-loading" />}><BookPicture date={date} /></Suspense>
+        </>
+      ) : (
+        <MorningLight read={read} total={total}>{heading}</MorningLight>
+      )}
 
       <div className="panel">
         {plan && (

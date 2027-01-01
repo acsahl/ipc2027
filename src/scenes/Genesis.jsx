@@ -1,4 +1,5 @@
 import "./scene.css";
+import { DAYS } from "./genesis-days.js";
 import { sceneLight } from "./palette.js";
 import {
   Altar, At, Beast, Birds, C, Camel, Cloud, Column, E, F, Fire, Flame, Glow, Grapes, Jar, L, Lamp, Mountain, Move, Palm,
@@ -9,27 +10,6 @@ import {
 // adds its piece: top of the picture first, down the river to Egypt at the end.
 export const WIDTH = 1000;
 export const HEIGHT = 1300;
-// at: the part of the picture a day adds, as [x, y, zoom].
-export const DAYS = [
-  { ref: "Genesis 1–3", title: "Creation and Eden", adds: "Light breaks over the water, land rises, and a garden grows with a river running out of it.", at: [300, 500, 1.7] },
-  { ref: "Genesis 4–6", title: "Abel’s offering", adds: "An altar, a flock and a field of grain.", at: [590, 530, 2.4] },
-  { ref: "Genesis 7–9", title: "The ark and the rainbow", adds: "The ark rests on Ararat, the dove returns and the bow is set in the cloud.", at: [700, 300, 1.7] },
-  { ref: "Genesis 10–12", title: "Babel, and Abram’s call", adds: "The tower goes up, and Abram’s camels set out.", at: [690, 590, 2.1] },
-  { ref: "Genesis 13–15", title: "Count the stars", adds: "The sky fills with stars over Abram’s tent.", at: [400, 380, 1.3] },
-  { ref: "Genesis 16–18", title: "The oaks of Mamre", adds: "Three visitors come to the tent in the heat of the day.", at: [180, 745, 2.3] },
-  { ref: "Genesis 19–21", title: "Sodom and Beersheba", adds: "Smoke rises from the plain. At Beersheba there is a well, a young tamarisk and seven lambs.", at: [850, 740, 1.9] },
-  { ref: "Genesis 22–24", title: "Moriah, and Rebekah", adds: "A ram is caught in the thicket, and Rebekah draws water for the camels.", at: [470, 640, 1.5] },
-  { ref: "Genesis 25–27", title: "Jacob and Esau", adds: "A pot of red stew, and a hunter home from the field.", at: [170, 885, 2.4] },
-  { ref: "Genesis 28–30", title: "Jacob’s ladder", adds: "A ladder set up on the earth, with its top reaching to heaven.", at: [480, 330, 1.5] },
-  { ref: "Genesis 31–33", title: "The ford of Jabbok", adds: "Jacob wrestles until daybreak, then his brother runs to meet him.", at: [420, 880, 2.3] },
-  { ref: "Genesis 34–36", title: "Bethel and Edom", adds: "An altar at Bethel, Rachel’s pillar, and Esau’s red cliffs.", at: [690, 790, 1.5] },
-  { ref: "Genesis 37–39", title: "The coat of many colours", adds: "Joseph dreams of sheaves that bow, and is taken down to Egypt.", at: [190, 1050, 2.1] },
-  { ref: "Genesis 40–42", title: "Pharaoh’s dream", adds: "Egypt appears: pyramids, seven cows and seven ears of grain beside the Nile.", at: [790, 980, 1.9] },
-  { ref: "Genesis 43–45", title: "“I am Joseph”", adds: "Joseph’s house, a table for his brothers, and a silver cup.", at: [810, 1135, 2.1] },
-  { ref: "Genesis 46–48", title: "Down to Goshen", adds: "Jacob’s whole family arrives, with wagons and flocks.", at: [310, 1160, 2] },
-  { ref: "Genesis 49–50", title: "The blessing", adds: "Judah’s lion lies down, and Joseph’s vine runs over the wall. The picture is finished.", at: [360, 1200, 1.35] },
-];
-
 const STARS = range(150).map((i) => ({ x: (i * 377.7 + (i % 5) * 31) % 1000, y: (i * 61.3 + (i % 11) * 17) % 330, r: 1 + ((i * 7) % 10) / 6 }));
 const Stars = ({ from, to }) => STARS.slice(from, to).map((s, i) => (
   i % 2 ? <C key={i} {...s} c="#ffffff" o={0.75} /> : <g key={i} className="mv mv-twinkle" style={{ "--w": `-${i % 9}s` }}><C {...s} c="#ffffff" /></g>
@@ -101,34 +81,35 @@ const Vine = ({ on }) => (
     {range(7).map((i) => <At key={i} x={950 - i * 94} y={1256 + (i % 2) * 8} s={1.25}><Part on={on} k="grow" w={1.2 + i * 0.16}><Grapes /></Part></At>)}</>
 );
 
-function Picture({ day }) {
-  const on = (n) => day >= n;
+function Picture({ done, light }) {
+  const on = (n) => done.includes(n);
+  const land = done.length > 0; // the ground is there for any day, even if the first was skipped
   return (
     <>
-      <g className="scene-light" opacity={on(1) ? 0.95 - day * 0.022 : 0.5}><Stars from={0} to={46} /></g>
+      <g className="scene-light" opacity={land ? 0.95 - light * 0.37 : 0.5}><Stars from={0} to={46} /></g>
       <Part on={on(5)} w={0.2}><Stars from={46} to={150} />{[[140, 90, 0], [640, 60, 5]].map(([x, y, w]) => <At key={x} x={x} y={y} r={24}><Move k="shoot" d={11} w={w}><L d="M0 0H-70" c="#ffffff" w={2.4} o={0.8} /></Move></At>)}</Part>
 
       {/* Day 1: light, land, Eden */}
-      <Part on={on(1)} k="rise-sun"><At x={480} y={404 - day * 7}><C r={330} c="url(#scene-glow)" o={0.9} /><C r={46} c="#fff3cf" /></At></Part>
-      {[[170, 150, 1.5, 15], [820, 110, 1.9, 19], [560, 210, 1.1, 13]].map(([x, y, s, d], i) => <Part key={x} on={on(1)} w={0.8}><At x={x} y={y} s={s}><Move k="drift" d={d} w={i * 4}><Cloud o={0.35} /></Move></At></Part>)}
+      <Part on={land} k="rise-sun"><At x={480} y={404 - light * 119}><C r={330} c="url(#scene-glow)" o={0.9} /><C r={46} c="#fff3cf" /></At></Part>
+      {[[170, 150, 1.5, 15], [820, 110, 1.9, 19], [560, 210, 1.1, 13]].map(([x, y, s, d], i) => <Part key={x} on={land} w={0.8}><At x={x} y={y} s={s}><Move k="drift" d={d} w={i * 4}><Cloud o={0.35} /></Move></At></Part>)}
 
       {/* Day 3: the bow sits behind the mountains */}
       <Part on={on(3)} w={1}>{["#e0685a", "#eda04f", "#f4d768", "#79b97c", "#5f9fd0", "#8a6bb5"].map((c, i) => <path key={c} className="draw" pathLength="1" d={`M${330 + i * 11} 470A${300 - i * 11} ${330 - i * 11} 0 0 1 ${930 - i * 11} 470`} fill="none" stroke={c} strokeWidth="11.5" opacity="0.62" />)}</Part>
 
-      <Part on={on(1)} k="land" w={0.5}>
+      <Part on={land} k="land" w={0.5}>
         <F c="far" d="M0 420L70 366 128 398 210 340 290 404 372 372 450 420 540 384 610 424 690 380 760 330 830 300 900 346 1000 390V560H0z" />
         <F c="#ffffff" o={0.55} d="M760 330L830 300 880 333 858 330 840 342 818 326 798 340z" />
         <F c="near" d="M0 470C90 430 170 452 260 462S430 480 520 462S720 440 800 460S940 448 1000 462V600H0z" />
       </Part>
-      <At x={345} y={534}><Part on={on(1)} k="land" w={0.6}><At s={0.95}><Mountain c="hill" shade="leafd" /></At></Part></At>
-      <Part on={on(1)} k="land" w={0.8}>
+      <At x={345} y={534}><Part on={land} k="land" w={0.6}><At s={0.95}><Mountain c="hill" shade="leafd" /></At></Part></At>
+      <Part on={land} k="land" w={0.8}>
         <F c="meadow" d="M0 520C120 488 240 520 380 522S640 500 760 516S930 500 1000 512V800H0z" />
         <F c="field" d="M0 655C140 628 300 640 430 664S760 640 1000 630V900H0z" />
         <F c="sand" d="M0 800C160 768 330 790 520 800S800 770 1000 790V1320H0z" />
         <F c="dune" d="M0 985C180 950 340 980 520 990S820 960 1000 972V1320H0z" o={0.75} />
         <F c="sand" d="M0 1110C200 1080 380 1110 560 1116S860 1090 1000 1096V1320H0z" />
       </Part>
-      <Part on={on(1)} w={1.3}>
+      <Part on={land} w={1.3}>
         {[["leaf", 1.35], ["water", 1]].map(([c, k]) => <path key={c} d={RIVER} fill="none" stroke={v(c)} strokeWidth={34 * k} opacity={c === "leaf" ? 0.55 : 1} strokeLinecap="round" />)}
         <path d="M655 1012C698 1046 710 1090 720 1130S742 1250 765 1320H560C570 1270 610 1220 640 1180z" fill={v("water")} />
         <path className="mv mv-current" d={RIVER} fill="none" stroke={v("foam")} strokeWidth="3" strokeDasharray="34 66" opacity="0.7" strokeLinecap="round" />
@@ -230,16 +211,17 @@ function Picture({ day }) {
   );
 }
 
-// day: how many of the book's days to show, 0 to 17. focus: a day to look at closely.
-export default function Genesis({ day, focus, paused }) {
-  const t = day / DAYS.length;
-  const { vars, sky } = sceneLight(t);
+// done: the days read, such as [1, 2, 5]. light: how much of the book is read, 0 to 1.
+// focus: a day to look at closely. height: how much of the picture's height to show.
+export default function Genesis({ done, light, focus, height = HEIGHT, paused }) {
+  const { vars, sky } = sceneLight(light);
   const [fx, fy, z] = focus ? DAYS[focus - 1].at : [WIDTH / 2, HEIGHT / 2, 1];
-  const clamp = (c, size) => Math.min(size - size / 2 / z, Math.max(size / 2 / z, c));
-  const camera = `translate(${WIDTH / 2}px, ${HEIGHT / 2}px) scale(${z}) translate(${-clamp(fx, WIDTH)}px, ${-clamp(fy, HEIGHT)}px)`;
-  const label = day ? `Genesis, day ${day} of ${DAYS.length}: ${DAYS[day - 1].title}` : "Genesis, before the first day: dark water under faint stars";
+  const clamp = (c, size, seen) => Math.min(size - seen / 2 / z, Math.max(seen / 2 / z, c));
+  const camera = `translate(${WIDTH / 2}px, ${height / 2}px) scale(${z}) translate(${-clamp(fx, WIDTH, WIDTH)}px, ${-clamp(fy, HEIGHT, height)}px)`;
+  const dark = done.length ? 0 : 1;
+  const label = dark ? "The Genesis picture before the first day: dark water under faint stars" : `The Genesis picture so far: ${DAYS.filter((_, i) => done.includes(i + 1)).map((d) => d.title).join("; ")}`;
   return (
-    <svg className={`scene${paused ? " scene-paused" : ""}`} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} style={vars} role="img" aria-label={label}>
+    <svg className={`scene${paused ? " scene-paused" : ""}`} viewBox={`0 0 ${WIDTH} ${height}`} style={vars} role="img" aria-label={label}>
       <defs>
         <linearGradient id="scene-sky" x1="0" y1="0" x2="0" y2="1">{sky.map((c, i) => <stop key={i} offset={[0, 0.14, 0.27, 0.36][i]} stopColor={c} />)}</linearGradient>
         <linearGradient id="scene-void" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#070b1c" /><stop offset="0.36" stopColor="#1a2a55" /></linearGradient>
@@ -248,9 +230,9 @@ export default function Genesis({ day, focus, paused }) {
       </defs>
       <g className="scene-camera" style={{ transform: camera }}>
         <rect width={WIDTH} height={HEIGHT} fill="url(#scene-sky)" />
-        <g className="scene-light" opacity={day ? 0 : 1}><rect width={WIDTH} height={HEIGHT} fill="url(#scene-void)" /></g>
-        <g className="scene-light scene-deep" opacity={day ? 0 : 1}><Deep /><At x={480} y={440}><Move k="hover" d={9}><E rx={210} ry={26} c="url(#scene-glow)" /></Move></At></g>
-        <Picture day={day} />
+        <g className="scene-light" opacity={dark && 1 - light * 15}><rect width={WIDTH} height={HEIGHT} fill="url(#scene-void)" /></g>
+        <g className="scene-light scene-deep" opacity={dark}><Deep /><At x={480} y={440}><Move k="hover" d={9}><E rx={210} ry={26} c="url(#scene-glow)" /></Move></At></g>
+        <Picture done={done} light={light} />
       </g>
     </svg>
   );

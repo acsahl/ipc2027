@@ -40,6 +40,10 @@ MONGODB_TEST_URI=mongodb://127.0.0.1:27017 npm test
 
 Readings are in `shared/plan-data.js`. January, March and April are in. The tests check that an added month has every day and skips no chapter.
 
+## Book pictures
+
+Genesis has one picture, in `src/scenes`, that gains a piece for each day read. `npx vite` and then `/preview/genesis.html` shows every day without marking anything read.
+
 ## Credits
 
 The King James Version text in `public/bible` comes from [aruljohn/Bible-kjv](https://github.com/aruljohn/Bible-kjv). See `public/bible/LICENSE.txt`.

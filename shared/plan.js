@@ -39,6 +39,10 @@ for (const [month, { theme, days }] of Object.entries(MONTHS)) {
 export const PLAN_DATES = [...PLAN.keys()].sort();
 export const readingFor = (date) => PLAN.get(date) || null;
 
+// The days that read a book, each with only that book's chapters.
+export const bookDays = (book) =>
+  PLAN_DATES.map((date) => ({ date, chapters: PLAN.get(date).chapters.filter((c) => splitChapter(c).book === book) })).filter((d) => d.chapters.length);
+
 export function splitChapter(chapter) {
   const i = chapter.lastIndexOf(" ");
   return { book: chapter.slice(0, i), number: Number(chapter.slice(i + 1)) };

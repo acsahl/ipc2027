@@ -1,7 +1,8 @@
 // A page for looking through the Genesis picture. Not part of the site.
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import Genesis, { DAYS } from "../src/scenes/Genesis.jsx";
+import Genesis from "../src/scenes/Genesis.jsx";
+import { DAYS } from "../src/scenes/genesis-days.js";
 import "./genesis.css";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -25,7 +26,7 @@ function App() {
   const d = DAYS[day - 1];
   return (
     <main>
-      <div className="frame"><Genesis day={day} focus={close && day ? day : 0} paused={paused} /></div>
+      <div className="frame"><Genesis done={DAYS.map((_, i) => i + 1).slice(0, day)} light={day / LAST} focus={close && day ? day : 0} paused={paused} /></div>
       <div className="side">
         <div className="now" aria-live={playing ? "off" : "polite"}>
           <p>{d ? `January ${day}` : "Before January 1"}</p>

@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { MONTHS } from "../shared/plan-data.js";
-import { PLAN_DATES, YEAR, countRead, dayOfYear, expand, isComplete, isDate, missedDays, readingFor, splitChapter, streak } from "../shared/plan.js";
+import { DAYS as GENESIS } from "../src/scenes/genesis-days.js";
+import { PLAN_DATES, YEAR, bookDays, countRead, dayOfYear, expand, isComplete, isDate, missedDays, readingFor, splitChapter, streak } from "../shared/plan.js";
 
 const bible = (book) => {
   const file = new URL(`../public/bible/${book.replaceAll(" ", "-")}.json`, import.meta.url);
@@ -49,4 +50,10 @@ test("streaks ignore an unfinished today and days without a reading", () => {
   assert.equal(countRead(p, "2027-01-04"), 1);
   assert.ok(!isComplete(p, "2027-01-04"));
   assert.deepEqual(missedDays(p, "2027-01-06"), ["2027-01-04"]);
+});
+
+test("the Genesis picture has a piece for each day that reads Genesis", () => {
+  const days = bookDays("Genesis");
+  assert.deepEqual(GENESIS.map((d) => expand(d.ref.replace("–", "-"))), days.map((d) => d.chapters));
+  assert.deepEqual(days.at(-1), { date: "2027-01-17", chapters: ["Genesis 49", "Genesis 50"] });
 });
