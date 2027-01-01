@@ -3,8 +3,8 @@ import { ObjectId } from "mongodb";
 import { getDb } from "./_lib/db.js";
 import { setupProblem } from "./_lib/setup.js";
 import { endSession, secret, sessionUserId, startSession } from "./_lib/session.js";
-import { BOOKS } from "../../shared/books.js";
-import { addDays, bookDays, countRead, isComplete, isDate, readingFor, streak } from "../../shared/plan.js";
+import { ALL_CHAPTERS, sortChapters } from "../../shared/books.js";
+import { addDays, countRead, isComplete, isDate, readingFor, streak } from "../../shared/plan.js";
 
 export const config = { path: "/api/*" };
 
@@ -44,14 +44,37 @@ function checkReading(date, chapter) {
 
 const byDate = (docs, pick) => Object.fromEntries(docs.map((d) => [d.date, pick(d)]));
 
+async function mark(db, user, chapters, done) {
+  const { dated, undated } = sortChapters(chapters);
+  const ops = Object.entries(dated).map(([date, list]) => ({
+    updateOne: {
+      filter: { userId: user._id, date },
+      update: { ...(done ? { $addToSet: { chapters: { $each: list } } } : { $pull: { chapters: { $in: list } } }), $set: { updatedAt: new Date() } },
+      upsert: done,
+    },
+  }));
+  if (ops.length) await db.collection("progress").bulkWrite(ops);
+  if (undated.length) {
+    await db.collection("users").updateOne({ _id: user._id }, done ? { $addToSet: { extra: { $each: undated } } } : { $pull: { extra: { $in: undated } } });
+  }
+}
+
 async function account(db, user) {
+  // Once the plan has dates for chapters read early, move them to their days.
+  const extra = user.extra || [];
+  const { dated, undated } = sortChapters(extra);
+  const moved = Object.values(dated).flat();
+  if (moved.length) {
+    await mark(db, user, moved, true);
+    await db.collection("users").updateOne({ _id: user._id }, { $pull: { extra: { $in: moved } } });
+  }
   const [progress, notes] = await Promise.all([
     db.collection("progress").find({ userId: user._id }).toArray(),
     db.collection("notes").find({ userId: user._id }).toArray(),
   ]);
   return {
     user: publicUser(user),
-    books: user.books || [],
+    extra: undated,
     progress: byDate(progress, (d) => d.chapters),
     notes: byDate(notes, (n) => ({ text: n.text, shared: n.shared })),
   };
@@ -115,24 +138,12 @@ const routes = {
     return json({ ok: true });
   },
 
-  // Sets a whole book at once: the chapters read, and whether it's checked off by hand.
-  async "PUT book"({ req, db, body }) {
+  // Marks chapters from the year view, whether or not the plan has a date for them.
+  async "PUT chapters"({ req, db, body }) {
     const user = await requireUser(req, db);
-    const book = text(body.book);
-    if (!Object.hasOwn(BOOKS, book)) throw new HttpError(400, "That book wasn't found.");
-    if (!Array.isArray(body.chapters)) throw new HttpError(400, "Something was missing.");
-    const ops = bookDays(book).flatMap(({ date, chapters }) => {
-      const filter = { userId: user._id, date };
-      const read = chapters.filter((c) => body.chapters.includes(c));
-      const unread = chapters.filter((c) => !read.includes(c));
-      const set = { $set: { updatedAt: new Date() } };
-      return [
-        ...(unread.length ? [{ updateOne: { filter, update: { $pull: { chapters: { $in: unread } }, ...set } } }] : []),
-        ...(read.length ? [{ updateOne: { filter, update: { $addToSet: { chapters: { $each: read } }, ...set }, upsert: true } }] : []),
-      ];
-    });
-    if (ops.length) await db.collection("progress").bulkWrite(ops);
-    await db.collection("users").updateOne({ _id: user._id }, { [body.checked === true ? "$addToSet" : "$pull"]: { books: book } });
+    const { chapters } = body;
+    if (!Array.isArray(chapters) || !chapters.length || !chapters.every((c) => ALL_CHAPTERS.has(c))) throw new HttpError(400, "That chapter wasn't found.");
+    await mark(db, user, chapters, body.done === true);
     return json({ ok: true });
   },
 
@@ -153,8 +164,8 @@ const routes = {
       });
     }
     if (ops.length) await db.collection("progress").bulkWrite(ops);
-    const books = Array.isArray(body.books) ? Object.keys(BOOKS).filter((b) => body.books.includes(b)) : [];
-    if (books.length) await db.collection("users").updateOne({ _id: user._id }, { $addToSet: { books: { $each: books } } });
+    const extra = Array.isArray(body.extra) ? [...ALL_CHAPTERS].filter((c) => body.extra.includes(c)) : [];
+    if (extra.length) await mark(db, user, extra, true);
     return json(await account(db, await requireUser(req, db)));
   },
 

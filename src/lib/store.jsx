@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { bookState, withBook } from "../../shared/books.js";
+import { markChapters } from "../../shared/books.js";
 
 const LOCAL = "ipc2027.progress";
-const LOCAL_BOOKS = "ipc2027.books";
+const LOCAL_EXTRA = "ipc2027.extra";
 const Store = createContext(null);
 export const useStore = () => useContext(Store);
 
@@ -13,14 +13,24 @@ function load(key, empty) {
     return empty;
   }
 }
+const loadExtra = () => load(LOCAL_EXTRA, []);
 const loadLocal = () => load(LOCAL, {});
-const loadBooks = () => load(LOCAL_BOOKS, []);
 function saveLocal(progress, key = LOCAL) {
   try {
     if (Object.keys(progress).length) localStorage.setItem(key, JSON.stringify(progress));
     else localStorage.removeItem(key);
   } catch {
     // Private browsing can block storage; the page still works until it's closed.
+  }
+}
+
+// Chapters read early move to their days once the plan has dates for them.
+{
+  const early = loadExtra();
+  const moved = markChapters({ progress: loadLocal(), extra: [] }, early, true);
+  if (moved.extra.length < early.length) {
+    saveLocal(moved.progress);
+    saveLocal(moved.extra, LOCAL_EXTRA);
   }
 }
 
@@ -50,7 +60,7 @@ function withChapter(progress, date, chapter, done) {
 export function StoreProvider({ children }) {
   const [user, setUser] = useState(null);
   const [progress, setProgress] = useState(loadLocal);
-  const [books, setBooks] = useState(loadBooks);
+  const [extra, setExtra] = useState(loadExtra);
   const [notes, setNotes] = useState({});
   const [checking, setChecking] = useState(true);
   const [notice, setNotice] = useState("");
@@ -58,13 +68,13 @@ export function StoreProvider({ children }) {
   const apply = (data) => {
     setUser(data.user);
     setProgress(data.progress);
-    setBooks(data.books || []);
+    setExtra(data.extra || []);
     setNotes(data.notes);
   };
   const signedOut = () => {
     setUser(null);
     setProgress(loadLocal());
-    setBooks(loadBooks());
+    setExtra(loadExtra());
     setNotes({});
   };
 
@@ -84,13 +94,13 @@ export function StoreProvider({ children }) {
 
   async function enter(path, form) {
     const before = loadLocal();
-    const beforeBooks = loadBooks();
+    const beforeExtra = loadExtra();
     let data = await api("POST", path, form);
-    if (Object.keys(before).length || beforeBooks.length) {
+    if (Object.keys(before).length || beforeExtra.length) {
       try {
-        data = await api("POST", "progress/merge", { progress: before, books: beforeBooks });
+        data = await api("POST", "progress/merge", { progress: before, extra: beforeExtra });
         saveLocal({});
-        saveLocal([], LOCAL_BOOKS);
+        saveLocal([], LOCAL_EXTRA);
       } catch {
         setNotice("You're signed in, but earlier progress on this device hasn't been added yet.");
       }
@@ -111,28 +121,27 @@ export function StoreProvider({ children }) {
     }
   }
 
-  // Sets a book's chapters all at once. Returns the way back, or nothing if it wasn't saved.
-  async function setBook(book, { chapters, checked }) {
-    const was = { chapters: bookState(book, progress, books).chapters, checked: books.includes(book) };
+  // From the year view, where a chapter may not have a date yet. Resolves to whether it was saved.
+  async function setChapters(chapters, done) {
     const put = (to) => {
-      const only = (list) => [...list.filter((b) => b !== book), ...(to.checked ? [book] : [])];
-      setProgress((p) => withBook(p, book, to.chapters));
-      setBooks(only);
-      return { progress: withBook(progress, book, to.chapters), books: only(books) };
+      setProgress((p) => markChapters({ progress: p, extra: [] }, chapters, to).progress);
+      setExtra((e) => markChapters({ progress: {}, extra: e }, chapters, to).extra);
     };
-    const next = put({ chapters, checked });
+    put(done);
     setNotice("");
     if (!user) {
+      const next = markChapters({ progress: loadLocal(), extra: loadExtra() }, chapters, done);
       saveLocal(next.progress);
-      saveLocal(next.books, LOCAL_BOOKS);
-      return was;
+      saveLocal(next.extra, LOCAL_EXTRA);
+      return true;
     }
     try {
-      await api("PUT", "book", { book, chapters, checked });
-      return was;
+      await api("PUT", "chapters", { chapters, done });
+      return true;
     } catch (err) {
-      put(was);
+      put(!done);
       failed(err);
+      return false;
     }
   }
 
@@ -146,7 +155,7 @@ export function StoreProvider({ children }) {
   }
 
   const value = {
-    user, progress, books, notes, checking, notice, setNotice, setRead, setBook, saveNote,
+    user, progress, extra, notes, checking, notice, setNotice, setRead, setChapters, saveNote,
     login: (form) => enter("auth/login", form),
     register: (form) => enter("auth/register", form),
     async logout() {

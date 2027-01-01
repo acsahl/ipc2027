@@ -104,15 +104,22 @@ textarea, .dialog input { width: 100%; padding: 12px; border: 1px solid var(--ed
 .total { height: 10px; border-radius: 5px; background: var(--raised); overflow: hidden; }
 .total i { display: block; height: 100%; border-radius: 5px; background: var(--accent); transition: width 500ms; }
 .books-title { margin-bottom: 8px; }
-.books { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
+.books { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
 .books button { position: relative; overflow: hidden; width: 100%; min-height: 68px; padding: 8px 10px 12px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; border: 0; border-radius: 12px; background: var(--raised); text-align: left; }
 .books b { display: block; font: 400 18px/1.2 var(--serif); }
 .books small { font-size: 13px; color: var(--muted); }
-.books .tick { flex: none; width: 24px; height: 24px; border: 1.5px solid var(--edge); border-radius: 50%; display: grid; place-items: center; }
+.books .tick { flex: none; width: 24px; height: 24px; display: grid; place-items: center; }
 .books i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--accent); }
-.books [aria-pressed="true"] { background: var(--accent); color: var(--land); }
-.books [aria-pressed="true"] small { color: inherit; }
-.books [aria-pressed="true"] .tick { background: var(--land); border-color: var(--land); color: var(--accent); }
+.books .read { background: var(--accent); color: var(--land); }
+.books .read small { color: inherit; }
+.books .read .tick { border: 0; color: var(--land); }
+.books [aria-expanded="true"] { box-shadow: 0 0 0 2px var(--land), 0 0 0 4px var(--ink); }
+.books .open-book { grid-column: 1 / -1; padding: 14px; border-radius: 12px; background: var(--raised); }
+.open-book h3 { margin: 0; font: 400 22px var(--serif); }
+.numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin-top: 8px; }
+.books .numbers button { min-height: 44px; padding: 0; justify-content: center; border: 1px solid var(--line); border-radius: 10px; background: var(--land); font-weight: 600; }
+.books .numbers [aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--land); }
+.books .link { width: auto; min-height: 44px; padding: 0; background: none; border-radius: 0; }
 .undo { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px; border: 1px solid var(--edge); border-radius: 14px; background: var(--land); }
 .undo:empty { display: none; }
 

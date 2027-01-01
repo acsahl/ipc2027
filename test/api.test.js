@@ -79,29 +79,27 @@ test("progress saves, merges and rejects bad input", { skip }, async () => {
   assert.equal((await call("PUT", "progress", { body: { date: d, chapter: "Genesis 1", done: true } })).status, 401);
 });
 
-test("books are checked off, undone and merged", { skip }, async () => {
-  const { cookie } = await join("books");
-  const put = (body) => call("PUT", "book", { cookie, body });
-  const mine = async () => (await call("GET", "me", { cookie })).data;
-  const all = Array.from({ length: 50 }, (_, i) => `Genesis ${i + 1}`);
-  await call("PUT", "progress", { cookie, body: { date: "2027-01-17", chapter: "Exodus 1", done: true } });
-  await call("PUT", "progress", { cookie, body: { date: "2027-01-01", chapter: "Genesis 2", done: true } });
-  assert.equal((await put({ book: "Genesis", chapters: all, checked: false })).status, 200);
-  let p = (await mine()).progress;
-  assert.equal(Object.values(p).flat().length, 51);
-  await put({ book: "Genesis", chapters: ["Genesis 2"], checked: false });
-  p = (await mine()).progress;
-  assert.deepEqual(Object.values(p).flat().sort(), ["Exodus 1", "Genesis 2"]);
+test("chapters are marked with or without a date", { skip }, async () => {
+  const { cookie, data } = await join("chapters");
+  const put = (chapters, done) => call("PUT", "chapters", { cookie, body: { chapters, done } });
+  const mine = async () => {
+    const { progress, extra } = (await call("GET", "me", { cookie })).data;
+    return { progress, extra };
+  };
+  assert.equal((await put(["Genesis 50", "Exodus 1", "Leviticus 3"], true)).status, 200);
+  await put(["Leviticus 3", "Jude 1"], true);
+  assert.deepEqual(await mine(), { progress: { "2027-01-17": ["Genesis 50", "Exodus 1"] }, extra: ["Leviticus 3", "Jude 1"] });
+  await put(["Genesis 50", "Jude 1"], false);
+  assert.deepEqual(await mine(), { progress: { "2027-01-17": ["Exodus 1"] }, extra: ["Leviticus 3"] });
+  const merged = await call("POST", "progress/merge", { cookie, body: { extra: ["Titus 2", "Nope 1", "Leviticus 3"] } });
+  assert.deepEqual(merged.data.extra, ["Leviticus 3", "Titus 2"]);
 
-  await put({ book: "Jude", chapters: [], checked: true });
-  assert.deepEqual((await mine()).books, ["Jude"]);
-  const merged = await call("POST", "progress/merge", { cookie, body: { books: ["Titus", "Jude", "Nope"] } });
-  assert.deepEqual(merged.data.books.sort(), ["Jude", "Titus"]);
-  await put({ book: "Jude", chapters: [], checked: false });
-  assert.deepEqual((await mine()).books, ["Titus"]);
-  assert.equal((await put({ book: "constructor", chapters: [], checked: true })).status, 400);
-  assert.equal((await put({ book: "Jude", checked: true })).status, 400);
-  assert.equal((await call("PUT", "book", { body: { book: "Jude", chapters: [], checked: true } })).status, 401);
+  // As if the plan gained this chapter's month after it was read.
+  await client.db(dbName).collection("users").updateOne({ name: data.user.name }, { $addToSet: { extra: "Joshua 1" } });
+  for (let i = 0; i < 2; i++) assert.deepEqual(await mine(), { progress: { "2027-01-17": ["Exodus 1"], "2027-03-01": ["Joshua 1"] }, extra: ["Leviticus 3", "Titus 2"] });
+
+  for (const bad of [["Jude 2"], [], "Jude 1", [{ $gt: "" }]]) assert.equal((await put(bad, true)).status, 400);
+  assert.equal((await call("PUT", "chapters", { body: { chapters: ["Jude 1"], done: true } })).status, 401);
 });
 
 test("the group is for members, and private notes stay private", { skip }, async () => {

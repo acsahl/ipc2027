@@ -13,26 +13,36 @@ export const SECTIONS = [
 ];
 export const BOOKS = Object.assign({}, ...SECTIONS.map((s) => s.books));
 
-const DAYS = Object.fromEntries(Object.keys(BOOKS).map((b) => [b, bookDays(b)]));
+const DATES = new Map(Object.keys(BOOKS).flatMap((b) => bookDays(b).flatMap((d) => d.chapters.map((c) => [c, d.date]))));
 
-// Where a reader is in a book. Books the plan has dates for go by their chapters.
-// The rest can only be checked off whole, and are kept in `checked`.
-export function bookState(book, progress, checked) {
-  const days = DAYS[book];
-  const chapters = days.flatMap((d) => d.chapters.filter((c) => (progress[d.date] || []).includes(c)));
-  const total = BOOKS[book];
-  const done = chapters.length === total || checked.includes(book);
-  return { days, chapters, total, done, read: done ? total : chapters.length };
+export const chaptersOf = (book) => Array.from({ length: BOOKS[book] }, (_, i) => `${book} ${i + 1}`);
+export const ALL_CHAPTERS = new Set(Object.keys(BOOKS).flatMap(chaptersOf));
+export const bookDates = (book) => bookDays(book).map((d) => d.date);
+
+// Chapters with a date in the plan are saved under that date. The rest wait in
+// `extra` until their month is added. This sorts a list into the two.
+export function sortChapters(chapters) {
+  const dated = {};
+  const undated = [];
+  for (const c of chapters) {
+    const date = DATES.get(c);
+    if (date) (dated[date] ??= []).push(c);
+    else undated.push(c);
+  }
+  return { dated, undated };
 }
 
-// progress with exactly these chapters of the book read, and other books untouched.
-export function withBook(progress, book, chapters) {
+export const isRead = (chapter, { progress, extra }) => (DATES.has(chapter) ? (progress[DATES.get(chapter)] || []).includes(chapter) : extra.includes(chapter));
+
+// The same progress with these chapters marked read or unread.
+export function markChapters({ progress, extra }, chapters, done) {
+  const { dated, undated } = sortChapters(chapters);
   const next = { ...progress };
-  for (const d of DAYS[book]) {
-    const rest = (next[d.date] || []).filter((c) => !d.chapters.includes(c));
-    const day = [...rest, ...d.chapters.filter((c) => chapters.includes(c))];
-    if (day.length) next[d.date] = day;
-    else delete next[d.date];
+  for (const [date, list] of Object.entries(dated)) {
+    const rest = (next[date] || []).filter((c) => !list.includes(c));
+    next[date] = done ? [...rest, ...list] : rest;
+    if (!next[date].length) delete next[date];
   }
-  return next;
+  const others = extra.filter((c) => !undated.includes(c));
+  return { progress: next, extra: done ? [...others, ...undated] : others };
 }
