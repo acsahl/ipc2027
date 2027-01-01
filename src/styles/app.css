@@ -94,6 +94,27 @@ textarea, .dialog input { width: 100%; padding: 12px; border: 1px solid var(--ed
 .day-list a { display: grid; grid-template-columns: 62px 1fr auto; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .state { color: var(--accent); font-size: 15px; }
 .empty { padding: 40px 0; text-align: center; color: var(--muted); }
+.tabs { display: flex; padding: 4px; border-radius: 26px; background: var(--raised); }
+.tabs a { flex: 1; min-height: 44px; display: grid; place-items: center; border-radius: 22px; color: var(--muted); font-weight: 600; text-decoration: none; }
+.tabs a[aria-current] { background: var(--accent); color: var(--land); }
+
+/* Year: every book */
+.year-page { max-width: 1000px; }
+.year-page .tabs { width: 100%; max-width: 600px; }
+.total { height: 10px; border-radius: 5px; background: var(--raised); overflow: hidden; }
+.total i { display: block; height: 100%; border-radius: 5px; background: var(--accent); transition: width 500ms; }
+.books-title { margin-bottom: 8px; }
+.books { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
+.books button { position: relative; overflow: hidden; width: 100%; min-height: 68px; padding: 8px 10px 12px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; border: 0; border-radius: 12px; background: var(--raised); text-align: left; }
+.books b { display: block; font: 400 18px/1.2 var(--serif); }
+.books small { font-size: 13px; color: var(--muted); }
+.books .tick { flex: none; width: 24px; height: 24px; border: 1.5px solid var(--edge); border-radius: 50%; display: grid; place-items: center; }
+.books i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--accent); }
+.books [aria-pressed="true"] { background: var(--accent); color: var(--land); }
+.books [aria-pressed="true"] small { color: inherit; }
+.books [aria-pressed="true"] .tick { background: var(--land); border-color: var(--land); color: var(--accent); }
+.undo { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px; border: 1px solid var(--edge); border-radius: 14px; background: var(--land); }
+.undo:empty { display: none; }
 
 /* Group and Me */
 .members li { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
@@ -137,6 +158,7 @@ textarea, .dialog input { width: 100%; padding: 12px; border: 1px solid var(--ed
   .top nav { position: static; border: 0; padding: 0; gap: 4px; margin-left: auto; }
   .top nav a { flex: none; flex-direction: row; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 16px; }
   main { padding-bottom: 48px; }
+  .undo { bottom: 16px; }
   .today { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; max-width: 1180px; margin: 0 auto; padding: 8px 32px; }
   .hero { border-radius: 24px; min-height: 620px; }
   .hero-text { padding: 24px 32px; }
@@ -151,5 +173,5 @@ textarea, .dialog input { width: 100%; padding: 12px; border: 1px solid var(--ed
   .with-picture .panel { grid-area: 2 / 2; padding-top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sun, .ridge { transition: none; }
+  .sun, .ridge, .total i { transition: none; }
 }

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { BOOKS, bookState, withBook } from "../shared/books.js";
 import { MONTHS } from "../shared/plan-data.js";
 import { DAYS as GENESIS } from "../src/scenes/genesis-days.js";
 import { PLAN_DATES, YEAR, bookDays, countRead, dayOfYear, expand, isComplete, isDate, missedDays, readingFor, splitChapter, streak } from "../shared/plan.js";
@@ -56,4 +57,19 @@ test("the Genesis picture has a piece for each day that reads Genesis", () => {
   const days = bookDays("Genesis");
   assert.deepEqual(GENESIS.map((d) => expand(d.ref.replace("–", "-"))), days.map((d) => d.chapters));
   assert.deepEqual(days.at(-1), { date: "2027-01-17", chapters: ["Genesis 49", "Genesis 50"] });
+});
+
+test("the year has all 66 books with the right number of chapters", () => {
+  assert.equal(Object.keys(BOOKS).length, 66);
+  for (const [book, n] of Object.entries(BOOKS)) assert.equal(bible(book).length, n, book);
+});
+
+test("checking off a book leaves the other books alone", () => {
+  const before = { "2027-01-17": ["Exodus 1", "Genesis 50"] };
+  const all = bookDays("Genesis").flatMap((d) => d.chapters);
+  const after = withBook(before, "Genesis", all);
+  assert.ok(bookState("Genesis", after, []).done);
+  assert.equal(bookState("Exodus", after, []).read, 1);
+  assert.deepEqual(withBook(after, "Genesis", []), { "2027-01-17": ["Exodus 1"] });
+  assert.ok(bookState("Jude", {}, ["Jude"]).done);
 });
