@@ -1,7 +1,8 @@
 import bcrypt from "bcryptjs";
 import { ObjectId } from "mongodb";
 import { getDb } from "./_lib/db.js";
-import { endSession, sessionUserId, startSession } from "./_lib/session.js";
+import { setupProblem } from "./_lib/setup.js";
+import { endSession, secret, sessionUserId, startSession } from "./_lib/session.js";
 import { addDays, countRead, isComplete, isDate, readingFor, streak } from "../../shared/plan.js";
 
 export const config = { path: "/api/*" };
@@ -223,10 +224,13 @@ export default async function handler(req, context = {}) {
       }
       if (!body || typeof body !== "object") throw new HttpError(400, "That request couldn't be read.");
     }
+    secret(); // Fail before anything is saved if sign-in can't finish.
     return await route({ req, url, body, db: await getDb(), ip: context.ip || "unknown" });
   } catch (err) {
     if (err instanceof HttpError) return json({ error: err.message }, err.status);
     console.error(err);
+    const problem = setupProblem(err);
+    if (problem) return json({ error: `Accounts aren't ready yet. ${problem}` }, 503);
     return json({ error: "Something went wrong. Please try again." }, 500);
   }
 }

@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 const COOKIE = "ipc_session";
 const DAYS = 60;
 
-function secret() {
+export function secret() {
   const s = process.env.JWT_SECRET;
   if (!s || s.length < 32) throw new Error("JWT_SECRET is missing or shorter than 32 characters");
   return s;
