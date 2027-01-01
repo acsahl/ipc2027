@@ -79,6 +79,31 @@ test("progress saves, merges and rejects bad input", { skip }, async () => {
   assert.equal((await call("PUT", "progress", { body: { date: d, chapter: "Genesis 1", done: true } })).status, 401);
 });
 
+test("books are checked off, undone and merged", { skip }, async () => {
+  const { cookie } = await join("books");
+  const put = (body) => call("PUT", "book", { cookie, body });
+  const mine = async () => (await call("GET", "me", { cookie })).data;
+  const all = Array.from({ length: 50 }, (_, i) => `Genesis ${i + 1}`);
+  await call("PUT", "progress", { cookie, body: { date: "2027-01-17", chapter: "Exodus 1", done: true } });
+  await call("PUT", "progress", { cookie, body: { date: "2027-01-01", chapter: "Genesis 2", done: true } });
+  assert.equal((await put({ book: "Genesis", chapters: all, checked: false })).status, 200);
+  let p = (await mine()).progress;
+  assert.equal(Object.values(p).flat().length, 51);
+  await put({ book: "Genesis", chapters: ["Genesis 2"], checked: false });
+  p = (await mine()).progress;
+  assert.deepEqual(Object.values(p).flat().sort(), ["Exodus 1", "Genesis 2"]);
+
+  await put({ book: "Jude", chapters: [], checked: true });
+  assert.deepEqual((await mine()).books, ["Jude"]);
+  const merged = await call("POST", "progress/merge", { cookie, body: { books: ["Titus", "Jude", "Nope"] } });
+  assert.deepEqual(merged.data.books.sort(), ["Jude", "Titus"]);
+  await put({ book: "Jude", chapters: [], checked: false });
+  assert.deepEqual((await mine()).books, ["Titus"]);
+  assert.equal((await put({ book: "constructor", chapters: [], checked: true })).status, 400);
+  assert.equal((await put({ book: "Jude", checked: true })).status, 400);
+  assert.equal((await call("PUT", "book", { body: { book: "Jude", chapters: [], checked: true } })).status, 401);
+});
+
 test("the group is for members, and private notes stay private", { skip }, async () => {
   const a = await join("kay");
   const b = await join("lee");

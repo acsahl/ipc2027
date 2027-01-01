@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PlanTabs from "../components/PlanTabs.jsx";
 import { monthName, shortDate, weekday } from "../lib/dates.js";
 import { useStore } from "../lib/store.jsx";
 import { YEAR, countRead, isComplete, readingFor } from "../../shared/plan.js";
@@ -15,6 +16,7 @@ export default function Plan({ today }) {
   return (
     <div className="page">
       <h1>Plan</h1>
+      <PlanTabs />
       <div className="row">
         <button className="icon-button" aria-label="Previous month" disabled={month === 1} onClick={() => setMonth(month - 1)}>‹</button>
         <h2 aria-live="polite">{monthName(first)} {YEAR}</h2>

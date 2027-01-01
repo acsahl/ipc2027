@@ -3,7 +3,8 @@ import { ObjectId } from "mongodb";
 import { getDb } from "./_lib/db.js";
 import { setupProblem } from "./_lib/setup.js";
 import { endSession, secret, sessionUserId, startSession } from "./_lib/session.js";
-import { addDays, countRead, isComplete, isDate, readingFor, streak } from "../../shared/plan.js";
+import { BOOKS } from "../../shared/books.js";
+import { addDays, bookDays, countRead, isComplete, isDate, readingFor, streak } from "../../shared/plan.js";
 
 export const config = { path: "/api/*" };
 
@@ -50,6 +51,7 @@ async function account(db, user) {
   ]);
   return {
     user: publicUser(user),
+    books: user.books || [],
     progress: byDate(progress, (d) => d.chapters),
     notes: byDate(notes, (n) => ({ text: n.text, shared: n.shared })),
   };
@@ -113,6 +115,27 @@ const routes = {
     return json({ ok: true });
   },
 
+  // Sets a whole book at once: the chapters read, and whether it's checked off by hand.
+  async "PUT book"({ req, db, body }) {
+    const user = await requireUser(req, db);
+    const book = text(body.book);
+    if (!Object.hasOwn(BOOKS, book)) throw new HttpError(400, "That book wasn't found.");
+    if (!Array.isArray(body.chapters)) throw new HttpError(400, "Something was missing.");
+    const ops = bookDays(book).flatMap(({ date, chapters }) => {
+      const filter = { userId: user._id, date };
+      const read = chapters.filter((c) => body.chapters.includes(c));
+      const unread = chapters.filter((c) => !read.includes(c));
+      const set = { $set: { updatedAt: new Date() } };
+      return [
+        ...(unread.length ? [{ updateOne: { filter, update: { $pull: { chapters: { $in: unread } }, ...set } } }] : []),
+        ...(read.length ? [{ updateOne: { filter, update: { $addToSet: { chapters: { $each: read } }, ...set }, upsert: true } }] : []),
+      ];
+    });
+    if (ops.length) await db.collection("progress").bulkWrite(ops);
+    await db.collection("users").updateOne({ _id: user._id }, { [body.checked === true ? "$addToSet" : "$pull"]: { books: book } });
+    return json({ ok: true });
+  },
+
   // Brings along what someone checked off before they had an account.
   async "POST progress/merge"({ req, db, body }) {
     const user = await requireUser(req, db);
@@ -130,7 +153,9 @@ const routes = {
       });
     }
     if (ops.length) await db.collection("progress").bulkWrite(ops);
-    return json(await account(db, user));
+    const books = Array.isArray(body.books) ? Object.keys(BOOKS).filter((b) => body.books.includes(b)) : [];
+    if (books.length) await db.collection("users").updateOne({ _id: user._id }, { $addToSet: { books: { $each: books } } });
+    return json(await account(db, await requireUser(req, db)));
   },
 
   async "PUT note"({ req, db, body }) {

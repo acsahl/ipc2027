@@ -8,6 +8,7 @@ import Group from "./pages/Group.jsx";
 import Me from "./pages/Me.jsx";
 import Plan from "./pages/Plan.jsx";
 import Read from "./pages/Read.jsx";
+import Year from "./pages/Year.jsx";
 import Today from "./pages/Today.jsx";
 import { YEAR, isDate } from "../shared/plan.js";
 
@@ -46,7 +47,7 @@ export default function App() {
       )}
       <main>
         {page === "read" ? <Read date={date} slug={slug} />
-          : page === "plan" ? <Plan today={today} />
+          : page === "plan" ? (date === "year" ? <Year /> : <Plan today={today} />)
           : page === "group" ? <Group today={today} openAuth={setAuth} />
           : page === "me" ? <Me today={today} openAuth={setAuth} />
           : <Today date={shown} today={today} openAuth={setAuth} />}
